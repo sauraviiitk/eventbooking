@@ -24,6 +24,7 @@ PostgreSQL, organised as a pnpm monorepo that shares its Zod contracts with the 
 - [Demo accounts](#demo-accounts)
 - [API](#api)
 - [Testing](#testing)
+- [Deployment](#deployment)
 - [Design decisions](#design-decisions)
 - [My AI Usage](#my-ai-usage)
 
@@ -189,6 +190,24 @@ Tests were written first; the commit history shows each `test:` commit followed 
 
 CI runs lint, format, typecheck, all tests with a 90% coverage floor (currently about 95%),
 and builds the Docker image on every pull request and push to `main`.
+
+## Deployment
+
+| Piece    | Platform | Setup                                                                          |
+| -------- | -------- | ------------------------------------------------------------------------------ |
+| Database | Neon     | Postgres 16; use the direct connection string for `DATABASE_URL`               |
+| API      | Render   | Docker web service from [render.yaml](render.yaml); health check `/api/health` |
+| Web      | Vercel   | Built from `apps/web` with `VITE_API_URL` pointing at the API                  |
+
+The API container applies pending migrations before it starts. On every push to `main`
+that passes lint, tests and the image build, CI calls the Render deploy hook stored in the
+`RENDER_DEPLOY_HOOK_URL` repository secret. Set `CORS_ORIGIN` on Render to the web app's
+URL, then run the seed once against Neon:
+
+```bash
+DATABASE_URL=<neon-direct-url> ADMIN_EMAIL=... ADMIN_PASSWORD=... \
+  pnpm --filter @event-booking/api exec prisma db seed
+```
 
 ## Design decisions
 
