@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -11,6 +11,8 @@ export interface AppDependencies {
   corsOrigins: string[];
   /** Resolves when the database is reachable; rejects otherwise. */
   checkDatabase: () => Promise<void>;
+  /** Feature routers mounted under /api, e.g. ['/auth', authRouter]. */
+  routers?: ReadonlyArray<readonly [path: string, router: Router]>;
 }
 
 /** Builds the Express app without listening, so Supertest can drive it in-process. */
@@ -43,6 +45,10 @@ export function createApp(deps: AppDependencies): Express {
       res.status(503).json({ status: 'unavailable' });
     }
   });
+
+  for (const [path, router] of deps.routers ?? []) {
+    app.use(`/api${path}`, router);
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler(deps.logger));
