@@ -8,6 +8,8 @@ const STATUS_BY_CODE: Readonly<Record<string, number>> = {
   EMAIL_TAKEN: 409,
   DUPLICATE_EVENT_CODE: 409,
   EVENT_HAS_BOOKINGS: 409,
+  SEATS_UNAVAILABLE: 409,
+  EVENT_ALREADY_STARTED: 422,
 };
 
 export function statusForDomainCode(code: string): number {

@@ -1,4 +1,4 @@
-import { Prisma, type Event as EventRow } from '@prisma/client';
+import type { Event as EventRow } from '@prisma/client';
 import type {
   DeleteEventResult,
   EventDetailsChanges,
@@ -12,7 +12,7 @@ import type { Page } from '@/application/shared/Page';
 import type { Event } from '@/domain/event/Event';
 import type { EventCode } from '@/domain/event/EventCode';
 import { DuplicateEventCodeError } from '@/domain/event/errors';
-import { type DbClient, isUniqueViolation } from './client';
+import { type DbClient, isRecordNotFound, isUniqueViolation } from './client';
 import { buildEventWhere } from './eventFilters';
 
 export function toDomainEvent(row: EventRow): Event {
@@ -28,10 +28,6 @@ export function toDomainEvent(row: EventRow): Event {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-}
-
-function isRecordNotFound(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
 }
 
 export class PrismaEventRepository implements EventReader, EventWriter {
@@ -92,9 +88,21 @@ export class PrismaEventRepository implements EventReader, EventWriter {
     }
   }
 
+  /**
+   * The "no confirmed bookings" check and the delete are one statement, so a booking cannot
+   * slip in between them. Cancelled bookings are removed with the event (ON DELETE CASCADE).
+   */
   async delete(id: string): Promise<DeleteEventResult> {
-    const { count } = await this.db.event.deleteMany({ where: { id } });
-    return count > 0 ? 'deleted' : 'not_found';
+    const deleted = await this.db.$executeRaw`
+      DELETE FROM events
+      WHERE id = ${id}::uuid
+        AND NOT EXISTS (
+          SELECT 1 FROM bookings WHERE event_id = ${id}::uuid AND status = 'CONFIRMED'
+        )`;
+    if (deleted > 0) return 'deleted';
+
+    const stillThere = await this.db.event.findUnique({ where: { id }, select: { id: true } });
+    return stillThere ? 'has_bookings' : 'not_found';
   }
 
   private translate(error: unknown, code: string): unknown {

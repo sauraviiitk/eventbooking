@@ -51,6 +51,14 @@ export class InvalidSeatCountError extends DomainError {
   }
 }
 
+export class InvalidSeatIncrementError extends DomainError {
+  readonly code = 'INVALID_SEAT_INCREMENT';
+
+  constructor(seats: unknown) {
+    super('Seats to add must be a whole number of at least 1', { seats: String(seats) });
+  }
+}
+
 export class InvalidSearchFilterError extends DomainError {
   readonly code = 'INVALID_SEARCH_FILTER';
 

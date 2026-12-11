@@ -1,4 +1,5 @@
 import {
+  addSeatsRequestSchema,
   createEventRequestSchema,
   idParamsSchema,
   paginationQuerySchema,
@@ -26,5 +27,11 @@ export function eventsRoutes(controller: EventsController, tokens: TokenService)
     controller.update,
   );
   router.delete('/:id', adminOnly, validate({ params: idParamsSchema }), controller.remove);
+  router.post(
+    '/:id/add-seats',
+    adminOnly,
+    validate({ params: idParamsSchema, body: addSeatsRequestSchema }),
+    controller.addSeats,
+  );
   return router;
 }

@@ -8,6 +8,11 @@ import type {
   NewEvent,
   UpcomingEventsQuery,
 } from '@/application/ports/EventRepository';
+import type {
+  EventSeatAdder,
+  EventSeatReserver,
+  SeatReservation,
+} from '@/application/ports/EventSeatReserver';
 import type { Page } from '@/application/shared/Page';
 import type { Event } from '@/domain/event/Event';
 import type { EventCode } from '@/domain/event/EventCode';
@@ -27,7 +32,9 @@ const FILTERS: ReadonlyArray<(event: Event, q: EventSearchQuery) => boolean> = [
   (e, q) => q.maxPricePaise === undefined || e.pricePaise <= q.maxPricePaise,
 ];
 
-export class InMemoryEventRepository implements EventReader, EventWriter {
+export class InMemoryEventRepository
+  implements EventReader, EventWriter, EventSeatReserver, EventSeatAdder
+{
   readonly events = new Map<string, Event>();
 
   async findById(id: string): Promise<Event | null> {
@@ -82,6 +89,34 @@ export class InMemoryEventRepository implements EventReader, EventWriter {
       updatedAt: new Date(),
     };
     this.events.set(id, updated);
+    return updated;
+  }
+
+  async reserveSeats(eventId: string, tickets: number, now: Date): Promise<SeatReservation | null> {
+    const event = this.events.get(eventId);
+    if (!event || event.startsAt <= now || event.seatsAvailable < tickets) return null;
+
+    const seatsAvailable = event.seatsAvailable - tickets;
+    this.events.set(eventId, { ...event, seatsAvailable, updatedAt: new Date() });
+    return { pricePaise: event.pricePaise, seatsAvailable };
+  }
+
+  async releaseSeats(eventId: string, tickets: number): Promise<void> {
+    const event = this.events.get(eventId);
+    if (event) {
+      this.events.set(eventId, { ...event, seatsAvailable: event.seatsAvailable + tickets });
+    }
+  }
+
+  async addSeats(eventId: string, seats: number): Promise<Event | null> {
+    const event = this.events.get(eventId);
+    if (!event) return null;
+    const updated = {
+      ...event,
+      seatsAvailable: event.seatsAvailable + seats,
+      updatedAt: new Date(),
+    };
+    this.events.set(eventId, updated);
     return updated;
   }
 

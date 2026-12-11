@@ -1,5 +1,10 @@
-import type { CreateEventRequest, UpdateEventRequest } from '@event-booking/contracts';
+import type {
+  AddSeatsRequest,
+  CreateEventRequest,
+  UpdateEventRequest,
+} from '@event-booking/contracts';
 import type { RequestHandler } from 'express';
+import type { AddSeats } from '@/application/events/AddSeats';
 import type { CreateEvent } from '@/application/events/CreateEvent';
 import type { DeleteEvent } from '@/application/events/DeleteEvent';
 import type { ListUpcomingEvents } from '@/application/events/ListUpcomingEvents';
@@ -20,6 +25,7 @@ export interface EventUseCases {
   create: CreateEvent;
   update: UpdateEvent;
   delete: DeleteEvent;
+  addSeats: AddSeats;
 }
 
 export class EventsController {
@@ -56,6 +62,13 @@ export class EventsController {
       id,
       changes: { ...rest, ...(startsAt ? { startsAt: new Date(startsAt) } : {}) },
     });
+    res.json(toEventDto(event));
+  };
+
+  addSeats: RequestHandler = async (req, res) => {
+    const { id } = validated<{ id: string }>(req, 'params');
+    const { seats } = validated<AddSeatsRequest>(req, 'body');
+    const event = await this.useCases.addSeats.execute({ eventId: id, seats });
     res.json(toEventDto(event));
   };
 

@@ -1,6 +1,13 @@
-import type { AuthResponse, EventDto, Paginated, UserDto } from '@event-booking/contracts';
+import type {
+  AuthResponse,
+  BookingDto,
+  EventDto,
+  Paginated,
+  UserDto,
+} from '@event-booking/contracts';
 import type { AuthResult } from '@/application/auth/AuthResult';
 import type { Page } from '@/application/shared/Page';
+import type { Booking } from '@/domain/booking/Booking';
 import type { Event } from '@/domain/event/Event';
 import { Money } from '@/domain/shared/Money';
 import type { User } from '@/domain/user/User';
@@ -26,6 +33,21 @@ export function toEventDto(event: Event): EventDto {
     price: Money.fromPaise(event.pricePaise).toRupees(),
     pricePaise: event.pricePaise,
     seatsAvailable: event.seatsAvailable,
+  };
+}
+
+export function toBookingDto(booking: Booking): BookingDto {
+  return {
+    id: booking.id,
+    eventId: booking.eventId,
+    tickets: booking.tickets,
+    unitPrice: Money.fromPaise(booking.unitPricePaise).toRupees(),
+    unitPricePaise: booking.unitPricePaise,
+    totalPrice: Money.fromPaise(booking.totalPricePaise).toRupees(),
+    totalPricePaise: booking.totalPricePaise,
+    status: booking.status,
+    bookedAt: booking.bookedAt.toISOString(),
+    cancelledAt: booking.cancelledAt?.toISOString() ?? null,
   };
 }
 
