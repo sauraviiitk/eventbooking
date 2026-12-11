@@ -11,11 +11,15 @@ type Listener = (current: AuthResponse | null, reason?: SignOutReason) => void;
  */
 function createSession() {
   let current: AuthResponse | null = null;
+  let lastSignOut: SignOutReason | null = null;
   const listeners = new Set<Listener>();
   const notify = (reason?: SignOutReason) => listeners.forEach((l) => l(current, reason));
 
   return {
     get: () => current,
+
+    /** Why the user was last signed out, so the login page can explain an expiry. */
+    lastSignOutReason: () => lastSignOut,
 
     /** Loads a session saved earlier in this tab; call once at start-up. */
     restore(): AuthResponse | null {
@@ -30,12 +34,14 @@ function createSession() {
 
     set(next: AuthResponse): void {
       current = next;
+      lastSignOut = null;
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       notify();
     },
 
     clear(reason: SignOutReason = 'logout'): void {
       current = null;
+      lastSignOut = reason;
       sessionStorage.removeItem(STORAGE_KEY);
       notify(reason);
     },
