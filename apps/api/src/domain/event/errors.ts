@@ -18,6 +18,15 @@ export class EventNotFoundError extends DomainError {
   }
 }
 
+/** Deleting would destroy customer booking records; see docs/adr for the delete policy. */
+export class EventHasBookingsError extends DomainError {
+  readonly code = 'EVENT_HAS_BOOKINGS';
+
+  constructor(eventId: string) {
+    super('This event has confirmed bookings and cannot be deleted', { eventId });
+  }
+}
+
 export class DuplicateEventCodeError extends DomainError {
   readonly code = 'DUPLICATE_EVENT_CODE';
 
