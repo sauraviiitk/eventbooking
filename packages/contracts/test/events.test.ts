@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createEventRequestSchema,
   paginationQuerySchema,
+  searchEventsQuerySchema,
   updateEventRequestSchema,
 } from '../src/events';
 
@@ -43,6 +44,47 @@ describe('updateEventRequestSchema', () => {
 
   it('rejects an empty update', () => {
     expect(updateEventRequestSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('searchEventsQuerySchema', () => {
+  it('parses query-string values and drops blank text filters', () => {
+    expect(
+      searchEventsQuerySchema.parse({
+        q: '  ',
+        venue: 'Mumbai',
+        category: 'SPORTS',
+        minPrice: '100',
+        maxPrice: '500',
+        page: '2',
+      }),
+    ).toEqual({
+      venue: 'Mumbai',
+      category: 'SPORTS',
+      minPrice: '100',
+      maxPrice: '500',
+      page: 2,
+      limit: 20,
+    });
+  });
+
+  it('rejects minPrice greater than maxPrice', () => {
+    expect(searchEventsQuerySchema.safeParse({ minPrice: '500', maxPrice: '100' }).success).toBe(
+      false,
+    );
+  });
+
+  it('rejects a from date after the to date', () => {
+    const result = searchEventsQuerySchema.safeParse({
+      from: '2030-02-01T00:00:00Z',
+      to: '2030-01-01T00:00:00Z',
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects an unknown category', () => {
+    expect(searchEventsQuerySchema.safeParse({ category: 'OPERA' }).success).toBe(false);
   });
 });
 
