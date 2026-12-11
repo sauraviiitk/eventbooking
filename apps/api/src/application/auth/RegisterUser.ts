@@ -2,6 +2,7 @@ import type { PasswordHasher } from '@/application/ports/PasswordHasher';
 import type { TokenService } from '@/application/ports/TokenService';
 import type { UserRepository } from '@/application/ports/UserRepository';
 import { Email } from '@/domain/user/Email';
+import { EmailAlreadyRegisteredError } from '@/domain/user/errors';
 import { Role } from '@/domain/user/Role';
 import type { AuthResult } from './AuthResult';
 
@@ -21,6 +22,10 @@ export class RegisterUser {
 
   async execute(input: RegisterUserInput): Promise<AuthResult> {
     const email = Email.of(input.email);
+    if (await this.users.findByEmail(email)) {
+      throw new EmailAlreadyRegisteredError(email.value);
+    }
+
     const passwordHash = await this.hasher.hash(input.password);
     const user = await this.users.create({
       name: input.name.trim(),
