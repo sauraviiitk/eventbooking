@@ -29,3 +29,27 @@ export class SeatsUnavailableError extends DomainError {
     );
   }
 }
+
+export class BookingNotFoundError extends DomainError {
+  readonly code = 'BOOKING_NOT_FOUND';
+
+  constructor(bookingId: string) {
+    super('Booking not found', { bookingId });
+  }
+}
+
+export class NotBookingOwnerError extends DomainError {
+  readonly code = 'NOT_BOOKING_OWNER';
+
+  constructor(bookingId: string) {
+    super('You can only cancel your own bookings', { bookingId });
+  }
+}
+
+export class BookingAlreadyCancelledError extends DomainError {
+  readonly code = 'BOOKING_ALREADY_CANCELLED';
+
+  constructor(bookingId: string) {
+    super('This booking is already cancelled', { bookingId });
+  }
+}

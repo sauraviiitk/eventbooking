@@ -6,6 +6,7 @@ import type {
   UserDto,
 } from '@event-booking/contracts';
 import type { AuthResult } from '@/application/auth/AuthResult';
+import type { BookingWithEvent } from '@/application/ports/BookingRepository';
 import type { Page } from '@/application/shared/Page';
 import type { Booking } from '@/domain/booking/Booking';
 import type { Event } from '@/domain/event/Event';
@@ -48,6 +49,21 @@ export function toBookingDto(booking: Booking): BookingDto {
     status: booking.status,
     bookedAt: booking.bookedAt.toISOString(),
     cancelledAt: booking.cancelledAt?.toISOString() ?? null,
+  };
+}
+
+/** A booking together with a summary of its event, for the "my bookings" list. */
+export function toBookingWithEventDto({ event, ...booking }: BookingWithEvent): BookingDto {
+  return {
+    ...toBookingDto(booking),
+    event: {
+      id: event.id,
+      code: event.code,
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      startsAt: event.startsAt.toISOString(),
+    },
   };
 }
 
