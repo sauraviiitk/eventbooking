@@ -26,6 +26,18 @@ export class InMemoryBookingRepository implements BookingReader, BookingWriter {
     return booking;
   }
 
+  async findById(id: string): Promise<Booking | null> {
+    return this.bookings.get(id) ?? null;
+  }
+
+  async markCancelled(id: string, at: Date): Promise<Booking | null> {
+    const booking = this.bookings.get(id);
+    if (booking?.status !== 'CONFIRMED') return null;
+    const cancelled: Booking = { ...booking, status: 'CANCELLED', cancelledAt: at };
+    this.bookings.set(id, cancelled);
+    return cancelled;
+  }
+
   async listByUser(userId: string, { page, limit }: PageRequest): Promise<Page<BookingWithEvent>> {
     const mine = this.all()
       .filter((booking) => booking.userId === userId)

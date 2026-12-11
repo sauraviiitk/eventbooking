@@ -1,11 +1,11 @@
-import type { BookingWriter } from './BookingRepository';
+import type { BookingReader, BookingWriter } from './BookingRepository';
 import type { EventReader } from './EventRepository';
 import type { EventSeatReserver } from './EventSeatReserver';
 
 /** The ports available inside one transaction. */
 export interface TransactionalPorts {
   seats: EventSeatReserver;
-  bookings: BookingWriter;
+  bookings: BookingWriter & Pick<BookingReader, 'findById'>;
   events: Pick<EventReader, 'findById'>;
 }
 
