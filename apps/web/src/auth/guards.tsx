@@ -30,8 +30,9 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   return isAdmin ? children : <ForbiddenPage />;
 }
 
-/** Login and register are for signed-out visitors only. */
+/** Login and register are for signed-out visitors; once signed in, go where they were headed. */
 export function RedirectIfSignedIn({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  return user ? <Navigate to="/" replace /> : children;
+  const state = useLocation().state as LoginRedirectState | null;
+  return user ? <Navigate to={state?.from ?? '/'} replace /> : children;
 }
