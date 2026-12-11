@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RegisterUser } from '@/application/auth/RegisterUser';
+import { EmailAlreadyRegisteredError } from '@/domain/user/errors';
 import { FakePasswordHasher } from '@test/support/fakes/FakePasswordHasher';
 import { FakeTokenService } from '@test/support/fakes/FakeTokenService';
 import { InMemoryUserRepository } from '@test/support/fakes/InMemoryUserRepository';
@@ -37,5 +38,14 @@ describe('RegisterUser', () => {
     });
 
     expect(token).toBe(`token:${user.id}:USER`);
+  });
+
+  it('rejects an email that is already registered, ignoring case', async () => {
+    await registerUser.execute({ name: 'Asha', email: 'asha@example.com', password: 'secret123' });
+
+    await expect(
+      registerUser.execute({ name: 'Other', email: 'ASHA@example.com', password: 'secret456' }),
+    ).rejects.toThrow(EmailAlreadyRegisteredError);
+    expect(users.all()).toHaveLength(1);
   });
 });
