@@ -3,6 +3,7 @@ import type {
   DeleteEventResult,
   EventDetailsChanges,
   EventReader,
+  EventSearchQuery,
   EventWriter,
   NewEvent,
   UpcomingEventsQuery,
@@ -12,6 +13,7 @@ import type { Event } from '@/domain/event/Event';
 import type { EventCode } from '@/domain/event/EventCode';
 import { DuplicateEventCodeError } from '@/domain/event/errors';
 import { type DbClient, isUniqueViolation } from './client';
+import { buildEventWhere } from './eventFilters';
 
 export function toDomainEvent(row: EventRow): Event {
   return {
@@ -47,6 +49,21 @@ export class PrismaEventRepository implements EventReader, EventWriter {
 
   async listUpcoming({ now, page, limit }: UpcomingEventsQuery): Promise<Page<Event>> {
     const where = { startsAt: { gt: now } };
+    const [rows, total] = await Promise.all([
+      this.db.event.findMany({
+        where,
+        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.db.event.count({ where }),
+    ]);
+    return { data: rows.map(toDomainEvent), page, limit, total };
+  }
+
+  async search(query: EventSearchQuery): Promise<Page<Event>> {
+    const where = buildEventWhere(query);
+    const { page, limit } = query;
     const [rows, total] = await Promise.all([
       this.db.event.findMany({
         where,
