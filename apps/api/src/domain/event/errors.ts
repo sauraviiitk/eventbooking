@@ -10,6 +10,14 @@ export class InvalidEventCodeError extends DomainError {
   }
 }
 
+export class EventNotFoundError extends DomainError {
+  readonly code = 'EVENT_NOT_FOUND';
+
+  constructor(eventId: string) {
+    super('Event not found', { eventId });
+  }
+}
+
 export class DuplicateEventCodeError extends DomainError {
   readonly code = 'DUPLICATE_EVENT_CODE';
 
