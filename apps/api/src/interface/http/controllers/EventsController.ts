@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import type { CreateEvent } from '@/application/events/CreateEvent';
 import type { DeleteEvent } from '@/application/events/DeleteEvent';
 import type { ListUpcomingEvents } from '@/application/events/ListUpcomingEvents';
+import type { SearchEvents, SearchEventsInput } from '@/application/events/SearchEvents';
 import type { UpdateEvent } from '@/application/events/UpdateEvent';
 import type { PageRequest } from '@/application/shared/Page';
 import { validated } from '../middleware/validate';
@@ -11,8 +12,11 @@ import { toEventDto, toPage } from '../presenters';
 type ParsedCreate = Omit<CreateEventRequest, 'price'> & { price: string };
 type ParsedUpdate = Omit<UpdateEventRequest, 'price'> & { price?: string };
 
+type ParsedSearch = Omit<SearchEventsInput, 'from' | 'to'> & { from?: string; to?: string };
+
 export interface EventUseCases {
   listUpcoming: ListUpcomingEvents;
+  search: SearchEvents;
   create: CreateEvent;
   update: UpdateEvent;
   delete: DeleteEvent;
@@ -23,6 +27,16 @@ export class EventsController {
 
   list: RequestHandler = async (req, res) => {
     const page = await this.useCases.listUpcoming.execute(validated<PageRequest>(req, 'query'));
+    res.json(toPage(page, toEventDto));
+  };
+
+  search: RequestHandler = async (req, res) => {
+    const { from, to, ...rest } = validated<ParsedSearch>(req, 'query');
+    const page = await this.useCases.search.execute({
+      ...rest,
+      ...(from ? { from: new Date(from) } : {}),
+      ...(to ? { to: new Date(to) } : {}),
+    });
     res.json(toPage(page, toEventDto));
   };
 

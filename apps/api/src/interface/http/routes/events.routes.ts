@@ -2,6 +2,7 @@ import {
   createEventRequestSchema,
   idParamsSchema,
   paginationQuerySchema,
+  searchEventsQuerySchema,
   updateEventRequestSchema,
 } from '@event-booking/contracts';
 import { Router } from 'express';
@@ -16,6 +17,7 @@ export function eventsRoutes(controller: EventsController, tokens: TokenService)
 
   router.use(authenticate(tokens));
   router.get('/', validate({ query: paginationQuerySchema }), controller.list);
+  router.get('/search', validate({ query: searchEventsQuerySchema }), controller.search);
   router.post('/', adminOnly, validate({ body: createEventRequestSchema }), controller.create);
   router.put(
     '/:id',
