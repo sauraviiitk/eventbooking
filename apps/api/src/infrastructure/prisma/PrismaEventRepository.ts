@@ -47,18 +47,9 @@ export class PrismaEventRepository implements EventReader, EventWriter {
     return row ? toDomainEvent(row) : null;
   }
 
-  async listUpcoming({ now, page, limit }: UpcomingEventsQuery): Promise<Page<Event>> {
-    const where = { startsAt: { gt: now } };
-    const [rows, total] = await Promise.all([
-      this.db.event.findMany({
-        where,
-        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.db.event.count({ where }),
-    ]);
-    return { data: rows.map(toDomainEvent), page, limit, total };
+  /** Listing is a search with no criteria, so both share one query path. */
+  listUpcoming(query: UpcomingEventsQuery): Promise<Page<Event>> {
+    return this.search(query);
   }
 
   async search(query: EventSearchQuery): Promise<Page<Event>> {
