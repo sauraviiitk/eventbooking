@@ -1,23 +1,35 @@
 import type { EventSeatReserver, SeatReservation } from '@/application/ports/EventSeatReserver';
 import type { DbClient } from './client';
 
+interface ReservedRow {
+  price_paise: number;
+  seats_available: number;
+}
+
 export class PrismaEventSeatReserver implements EventSeatReserver {
   constructor(private readonly db: DbClient) {}
 
+  /**
+   * One conditional UPDATE: the check and the decrement happen in a single statement, and
+   * Postgres row locking makes concurrent reservations queue on the row and re-check the
+   * condition against the committed seat count. A read-then-write in JavaScript would let two
+   * requests both see the last seat. Raw SQL is used only here.
+   */
   async reserveSeats(eventId: string, tickets: number, now: Date): Promise<SeatReservation | null> {
-    const event = await this.db.event.findUnique({ where: { id: eventId } });
-    if (!event || event.startsAt <= now || event.seatsAvailable < tickets) {
-      return null;
-    }
+    const rows = await this.db.$queryRaw<ReservedRow[]>`
+      UPDATE events
+      SET seats_available = seats_available - ${tickets}, updated_at = now()
+      WHERE id = ${eventId}::uuid
+        AND seats_available >= ${tickets}
+        AND starts_at > ${now}
+      RETURNING price_paise, seats_available`;
 
-    const updated = await this.db.event.update({
-      where: { id: eventId },
-      data: { seatsAvailable: event.seatsAvailable - tickets },
-    });
-    return { pricePaise: updated.pricePaise, seatsAvailable: updated.seatsAvailable };
+    const [row] = rows;
+    return row ? { pricePaise: row.price_paise, seatsAvailable: row.seats_available } : null;
   }
 
   async releaseSeats(eventId: string, tickets: number): Promise<void> {
+    // An increment expression, not a computed value, so concurrent releases cannot lose updates.
     await this.db.event.update({
       where: { id: eventId },
       data: { seatsAvailable: { increment: tickets } },
