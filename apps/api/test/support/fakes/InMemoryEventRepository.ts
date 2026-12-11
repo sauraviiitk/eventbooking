@@ -10,6 +10,7 @@ import type {
 import type { Page } from '@/application/shared/Page';
 import type { Event } from '@/domain/event/Event';
 import type { EventCode } from '@/domain/event/EventCode';
+import { DuplicateEventCodeError } from '@/domain/event/errors';
 
 export class InMemoryEventRepository implements EventReader, EventWriter {
   readonly events = new Map<string, Event>();
@@ -31,6 +32,7 @@ export class InMemoryEventRepository implements EventReader, EventWriter {
   }
 
   async create(input: NewEvent): Promise<Event> {
+    this.assertCodeFree(input.code.value);
     const now = new Date();
     const event: Event = {
       ...input,
@@ -46,6 +48,7 @@ export class InMemoryEventRepository implements EventReader, EventWriter {
   async update(id: string, changes: EventDetailsChanges): Promise<Event | null> {
     const existing = this.events.get(id);
     if (!existing) return null;
+    if (changes.code) this.assertCodeFree(changes.code.value, id);
 
     const { code, ...rest } = changes;
     const updated: Event = {
@@ -60,5 +63,11 @@ export class InMemoryEventRepository implements EventReader, EventWriter {
 
   async delete(id: string): Promise<DeleteEventResult> {
     return this.events.delete(id) ? 'deleted' : 'not_found';
+  }
+
+  /** Mirrors the unique index on events.code. */
+  private assertCodeFree(code: string, exceptId?: string): void {
+    const clash = [...this.events.values()].some((e) => e.code === code && e.id !== exceptId);
+    if (clash) throw new DuplicateEventCodeError(code);
   }
 }
