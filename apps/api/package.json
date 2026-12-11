@@ -9,8 +9,10 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@event-booking/contracts": "workspace:*",
     "bcryptjs": "^3.0.3",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/jsonwebtoken": "^9.0.10"

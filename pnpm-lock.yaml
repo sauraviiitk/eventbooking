@@ -230,12 +230,18 @@ importers:
 
   apps/api:
     dependencies:
+      '@event-booking/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
     devDependencies:
       '@types/jsonwebtoken':
         specifier: ^9.0.10
