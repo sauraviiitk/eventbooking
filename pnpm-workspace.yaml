@@ -7,6 +7,10 @@ allowBuilds:
   '@scarf/scarf': false
   cpu-features: false
   esbuild: true
+  msw: false
   prisma: true
   protobufjs: false
   ssh2: false
+overrides:
+  # One jiti version, so every tool shares a single Vite instance and its type augmentations.
+  jiti: ^2.7.0
