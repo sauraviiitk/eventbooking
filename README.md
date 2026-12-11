@@ -3,8 +3,8 @@
 [![CI](https://github.com/sauraviiitk/eventbooking/actions/workflows/ci.yml/badge.svg)](https://github.com/sauraviiitk/eventbooking/actions/workflows/ci.yml)
 
 Users browse and search upcoming events, book tickets and cancel their bookings; admins
-create, edit and delete events and add seats. The backend is an Express + Prisma API on
-PostgreSQL, organised as a pnpm monorepo that shares its Zod contracts with the web client.
+create, edit and delete events and add seats. An Express + Prisma API on PostgreSQL serves a
+React web app; both live in one pnpm monorepo and share their Zod contracts.
 
 | Live     | URL                            |
 | -------- | ------------------------------ |
@@ -40,6 +40,15 @@ PostgreSQL, organised as a pnpm monorepo that shares its Zod contracts with the 
   add seats.
 - One error format everywhere: `{ "error": { "code", "message", "details" } }`.
 - OpenAPI docs generated from the same Zod schemas that validate requests.
+- A responsive React app with a booking dialog, my-bookings filters, an admin table and a
+  shared create/edit form whose errors map back onto the fields. Keyboard and screen-reader
+  friendly; Playwright runs axe on every main page.
+
+| Events                                        | Booking                                     |
+| --------------------------------------------- | ------------------------------------------- |
+| ![Events page](docs/screenshots/events.png)   | ![Book dialog](docs/screenshots/book.png)   |
+| **My bookings**                               | **Admin**                                   |
+| ![My bookings](docs/screenshots/bookings.png) | ![Admin events](docs/screenshots/admin.png) |
 
 ## Architecture
 
@@ -56,6 +65,17 @@ apps/
       server.ts        listens and shuts down gracefully
     prisma/            schema, migrations, seed
     test/              unit, integration (real Postgres) and HTTP tests
+  web/                 React 19 + Vite app
+    src/
+      api/             typed API calls (axios) shared by the query hooks
+      app/             router, query client, providers
+      auth/            session hook and route guards
+      components/ui/   buttons, fields, dialogs and other building blocks
+      features/        events, bookings and admin pieces with their dialogs
+      pages/           one component per route
+      lib/             formatting, session storage, API errors
+    test/              component and journey tests (Testing Library + MSW)
+    e2e/               Playwright journeys and axe checks against the real API
 packages/
   contracts/           Zod request schemas and DTO types shared by API and web
 docs/adr/              architecture decision records
@@ -65,6 +85,10 @@ Dependencies point inwards: `domain` imports nothing, `application` imports only
 and ESLint rules fail the build if that is broken. Use cases depend on ports, so they are
 tested against in-memory fakes; each fake runs the same contract tests as its Prisma
 adapter.
+
+The web app keeps server state in TanStack Query and forms in React Hook Form, validated
+with the same Zod schemas the API uses. Styling is Tailwind CSS 4 with design tokens from
+the Stitch design in `src/index.css`.
 
 The database enforces the rules that must never break: unique event codes and emails,
 `seats_available >= 0`, `tickets >= 1`, and `total = unit price × tickets`.
@@ -102,6 +126,17 @@ pnpm --filter @event-booking/api dev    # http://localhost:3000
 
 Open <http://localhost:3000/api/docs> for interactive API docs.
 
+### Run the web app
+
+With the API running on port 3000:
+
+```bash
+pnpm --filter @event-booking/web dev    # http://localhost:5173
+```
+
+The dev server proxies `/api` to `localhost:3000`, so no configuration is needed locally.
+Log in with one of the [demo accounts](#demo-accounts).
+
 ### Useful scripts
 
 | Command                                             | What it does                        |
@@ -112,6 +147,9 @@ Open <http://localhost:3000/api/docs> for interactive API docs.
 | `pnpm --filter @event-booking/api test:integration` | Prisma and HTTP tests on Postgres   |
 | `pnpm --filter @event-booking/api test:coverage`    | All API tests with coverage report  |
 | `pnpm --filter @event-booking/api build`            | Bundle the server into `dist/`      |
+| `pnpm --filter @event-booking/web test:coverage`    | Web tests with coverage report      |
+| `pnpm --filter @event-booking/web test:e2e`         | Playwright, needs the API running   |
+| `pnpm --filter @event-booking/web build`            | Production build into `dist/`       |
 
 ## Environment variables
 
@@ -130,6 +168,9 @@ Set in `apps/api/.env` (copied from `.env.example`).
 | `LOG_LEVEL`           | no       | `info`                  | pino log level                            |
 | `ADMIN_EMAIL`         | seed     |                         | Admin account created by the seed script  |
 | `ADMIN_PASSWORD`      | seed     |                         | Its password                              |
+
+The web app reads one variable, `VITE_API_URL`: the API's origin, such as
+`https://event-booking-api.onrender.com`. Leave it empty locally to use the dev proxy.
 
 ## Demo accounts
 
@@ -188,16 +229,28 @@ Tests were written first; the commit history shows each `test:` commit followed 
 - **Concurrency** — 25 parallel requests for an event with 10 seats: exactly 10 succeed and
   seats end at 0. Parallel cancellations release seats only once.
 
-CI runs lint, format, typecheck, all tests with a 90% coverage floor (currently about 95%),
-and builds the Docker image on every pull request and push to `main`.
+The web app has its own layers:
+
+- **Unit** — formatting, filters, the event form schema, the session store and API errors.
+- **Component and journey** — each page rendered with the real router and query client,
+  with the network mocked by MSW: log in, filter events, book, cancel, and every admin
+  action, including server errors mapped onto form fields.
+- **End to end** — Playwright drives Chromium against the real API and database: register
+  and log in, book and cancel tickets, and create, top up and delete an event. axe fails the
+  run on any serious WCAG 2 A/AA violation.
+
+CI runs lint, format and typecheck; API tests with a 90% coverage floor (about 95% today);
+web tests with coverage (about 96% of statements); the web production build; the
+Playwright suite against a seeded Postgres; and the Docker image build. It runs on every
+pull request and push to `main`.
 
 ## Deployment
 
-| Piece    | Platform | Setup                                                                          |
-| -------- | -------- | ------------------------------------------------------------------------------ |
-| Database | Neon     | Postgres 16; use the direct connection string for `DATABASE_URL`               |
-| API      | Render   | Docker web service from [render.yaml](render.yaml); health check `/api/health` |
-| Web      | Vercel   | Built from `apps/web` with `VITE_API_URL` pointing at the API                  |
+| Piece    | Platform | Setup                                                                               |
+| -------- | -------- | ----------------------------------------------------------------------------------- |
+| Database | Neon     | Postgres 16; use the direct connection string for `DATABASE_URL`                    |
+| API      | Render   | Docker web service from [render.yaml](render.yaml); health check `/api/health`      |
+| Web      | Vercel   | Root directory `apps/web` ([vercel.json](apps/web/vercel.json)); set `VITE_API_URL` |
 
 The API container applies pending migrations before it starts. On every push to `main`
 that passes lint, tests and the image build, CI calls the Render deploy hook stored in the
