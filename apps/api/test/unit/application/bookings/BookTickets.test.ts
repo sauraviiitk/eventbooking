@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BookTickets } from '@/application/bookings/BookTickets';
-import { InvalidTicketCountError, SeatsUnavailableError } from '@/domain/booking/errors';
+import {
+  EventAlreadyStartedError,
+  InvalidTicketCountError,
+  SeatsUnavailableError,
+} from '@/domain/booking/errors';
+import { EventNotFoundError } from '@/domain/event/errors';
 import type { Event } from '@/domain/event/Event';
 import { anEvent } from '@test/support/builders/EventBuilder';
 import { InMemoryBookingRepository } from '@test/support/fakes/InMemoryBookingRepository';
@@ -63,5 +68,28 @@ describe('BookTickets', () => {
     await expect(attempt).rejects.toThrow('Only 3 seats left');
     expect(await seatsLeft()).toBe(3);
     expect(bookings.all()).toHaveLength(1);
+  });
+
+  it('rejects booking an event that started a minute ago', async () => {
+    clock.set(new Date(event.startsAt.getTime() + 60_000));
+
+    await expect(
+      bookTickets.execute({ userId: 'user-1', eventId: event.id, tickets: 1 }),
+    ).rejects.toThrow(EventAlreadyStartedError);
+    expect(await seatsLeft()).toBe(5);
+  });
+
+  it('rejects booking an event at the exact moment it starts', async () => {
+    clock.set(event.startsAt);
+
+    await expect(
+      bookTickets.execute({ userId: 'user-1', eventId: event.id, tickets: 1 }),
+    ).rejects.toThrow(EventAlreadyStartedError);
+  });
+
+  it('rejects an unknown event', async () => {
+    await expect(
+      bookTickets.execute({ userId: 'user-1', eventId: 'missing', tickets: 1 }),
+    ).rejects.toThrow(EventNotFoundError);
   });
 });
