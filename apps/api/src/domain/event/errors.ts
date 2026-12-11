@@ -9,3 +9,11 @@ export class InvalidEventCodeError extends DomainError {
     );
   }
 }
+
+export class InvalidSeatCountError extends DomainError {
+  readonly code = 'INVALID_SEAT_COUNT';
+
+  constructor(seats: number) {
+    super(`Seat count must be a whole number of at least zero, got ${seats}`, { seats });
+  }
+}
