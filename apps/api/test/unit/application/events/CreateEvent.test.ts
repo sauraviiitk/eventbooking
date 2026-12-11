@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CreateEvent, type CreateEventInput } from '@/application/events/CreateEvent';
-import { InvalidEventCodeError, InvalidSeatCountError } from '@/domain/event/errors';
+import {
+  EventInPastError,
+  InvalidEventCodeError,
+  InvalidSeatCountError,
+} from '@/domain/event/errors';
 import { InvalidMoneyError } from '@/domain/shared/errors';
 import { InMemoryEventRepository } from '@test/support/fakes/InMemoryEventRepository';
 import { FIXED_NOW, FixedClock } from '@test/support/FixedClock';
@@ -44,5 +48,14 @@ describe('CreateEvent', () => {
     await expect(createEvent.execute(input({ seats: -1 }))).rejects.toThrow(InvalidSeatCountError);
     await expect(createEvent.execute(input({ seats: 2.5 }))).rejects.toThrow(InvalidSeatCountError);
     expect(events.events.size).toBe(0);
+  });
+
+  it('rejects an event that starts in the past or right now', async () => {
+    await expect(createEvent.execute(input({ startsAt: shift(FIXED_NOW, '-1m') }))).rejects.toThrow(
+      EventInPastError,
+    );
+    await expect(createEvent.execute(input({ startsAt: FIXED_NOW }))).rejects.toThrow(
+      EventInPastError,
+    );
   });
 });
