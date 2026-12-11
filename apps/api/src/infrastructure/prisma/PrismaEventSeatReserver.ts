@@ -1,12 +1,18 @@
-import type { EventSeatReserver, SeatReservation } from '@/application/ports/EventSeatReserver';
-import type { DbClient } from './client';
+import type {
+  EventSeatAdder,
+  EventSeatReserver,
+  SeatReservation,
+} from '@/application/ports/EventSeatReserver';
+import type { Event } from '@/domain/event/Event';
+import { type DbClient, isRecordNotFound } from './client';
+import { toDomainEvent } from './PrismaEventRepository';
 
 interface ReservedRow {
   price_paise: number;
   seats_available: number;
 }
 
-export class PrismaEventSeatReserver implements EventSeatReserver {
+export class PrismaEventSeatReserver implements EventSeatReserver, EventSeatAdder {
   constructor(private readonly db: DbClient) {}
 
   /**
@@ -26,6 +32,19 @@ export class PrismaEventSeatReserver implements EventSeatReserver {
 
     const [row] = rows;
     return row ? { pricePaise: row.price_paise, seatsAvailable: row.seats_available } : null;
+  }
+
+  async addSeats(eventId: string, seats: number): Promise<Event | null> {
+    try {
+      const row = await this.db.event.update({
+        where: { id: eventId },
+        data: { seatsAvailable: { increment: seats } },
+      });
+      return toDomainEvent(row);
+    } catch (error) {
+      if (isRecordNotFound(error)) return null;
+      throw error;
+    }
   }
 
   async releaseSeats(eventId: string, tickets: number): Promise<void> {

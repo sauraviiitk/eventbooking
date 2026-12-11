@@ -5,6 +5,7 @@ import type { AppDependencies } from '@/app';
 import { LoginUser } from '@/application/auth/LoginUser';
 import { BookTickets } from '@/application/bookings/BookTickets';
 import { RegisterUser } from '@/application/auth/RegisterUser';
+import { AddSeats } from '@/application/events/AddSeats';
 import { CreateEvent } from '@/application/events/CreateEvent';
 import { DeleteEvent } from '@/application/events/DeleteEvent';
 import { ListUpcomingEvents } from '@/application/events/ListUpcomingEvents';
@@ -14,6 +15,7 @@ import type { Clock } from '@/application/ports/Clock';
 import type { Env } from '@/config/env';
 import { SystemClock } from '@/infrastructure/clock/SystemClock';
 import { PrismaEventRepository } from '@/infrastructure/prisma/PrismaEventRepository';
+import { PrismaEventSeatReserver } from '@/infrastructure/prisma/PrismaEventSeatReserver';
 import { PrismaUnitOfWork } from '@/infrastructure/prisma/PrismaUnitOfWork';
 import { PrismaUserRepository } from '@/infrastructure/prisma/PrismaUserRepository';
 import { BcryptPasswordHasher } from '@/infrastructure/security/BcryptPasswordHasher';
@@ -62,6 +64,7 @@ export function buildContainer({
     create: new CreateEvent(events, clock),
     update: new UpdateEvent(events, clock),
     delete: new DeleteEvent(events),
+    addSeats: new AddSeats(new PrismaEventSeatReserver(prisma)),
   });
 
   const bookingsController = new BookingsController({

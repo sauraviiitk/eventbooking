@@ -1,4 +1,4 @@
-import { Prisma, type Event as EventRow } from '@prisma/client';
+import type { Event as EventRow } from '@prisma/client';
 import type {
   DeleteEventResult,
   EventDetailsChanges,
@@ -12,7 +12,7 @@ import type { Page } from '@/application/shared/Page';
 import type { Event } from '@/domain/event/Event';
 import type { EventCode } from '@/domain/event/EventCode';
 import { DuplicateEventCodeError } from '@/domain/event/errors';
-import { type DbClient, isUniqueViolation } from './client';
+import { type DbClient, isRecordNotFound, isUniqueViolation } from './client';
 import { buildEventWhere } from './eventFilters';
 
 export function toDomainEvent(row: EventRow): Event {
@@ -28,10 +28,6 @@ export function toDomainEvent(row: EventRow): Event {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-}
-
-function isRecordNotFound(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
 }
 
 export class PrismaEventRepository implements EventReader, EventWriter {
