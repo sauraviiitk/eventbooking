@@ -46,6 +46,35 @@ export const paginationQuerySchema = z.object({
 });
 export type PaginationQuery = z.input<typeof paginationQuerySchema>;
 
+const optionalText = z
+  .string()
+  .trim()
+  .max(100)
+  .optional()
+  .transform((value) => value || undefined);
+
+/** All filters are optional and combine with AND; only upcoming events are returned. */
+export const searchEventsQuerySchema = paginationQuerySchema
+  .extend({
+    q: optionalText,
+    venue: optionalText,
+    category: categorySchema.optional(),
+    from: isoDateTime.optional(),
+    to: isoDateTime.optional(),
+    minPrice: priceSchema.optional(),
+    maxPrice: priceSchema.optional(),
+  })
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || Number(minPrice) <= Number(maxPrice),
+    { message: 'minPrice cannot be greater than maxPrice', path: ['maxPrice'] },
+  )
+  .refine(({ from, to }) => !from || !to || new Date(from) <= new Date(to), {
+    message: 'from cannot be after to',
+    path: ['to'],
+  });
+export type SearchEventsQuery = z.input<typeof searchEventsQuerySchema>;
+
 export const idParamsSchema = z.object({ id: z.string().uuid('Must be a valid id') });
 
 export interface EventDto {

@@ -47,5 +47,8 @@ model Event {
 
   @@index([startsAt])
   @@index([category])
+  /// Trigram indexes for case-insensitive substring search (pg_trgm, created in the migration).
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "events_name_trgm_idx")
+  @@index([venue(ops: raw("gin_trgm_ops"))], type: Gin, map: "events_venue_trgm_idx")
   @@map("events")
 }

@@ -1,10 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { EventReader, EventWriter } from '@/application/ports/EventRepository';
+import type {
+  EventReader,
+  EventSearchQuery,
+  EventWriter,
+} from '@/application/ports/EventRepository';
 import { EventCode } from '@/domain/event/EventCode';
 import { DuplicateEventCodeError } from '@/domain/event/errors';
 import { anEvent } from '../builders/EventBuilder';
 import { FIXED_NOW } from '../FixedClock';
+import { shift } from '../time';
 
 type EventRepository = EventReader & EventWriter;
 
@@ -83,6 +88,96 @@ export function describeEventRepositoryContract(
 
       expect(await repo.delete(created.id)).toBe('deleted');
       expect(await repo.delete(created.id)).toBe('not_found');
+    });
+
+    describe('search', () => {
+      beforeEach(async () => {
+        await repo.create(
+          anEvent()
+            .withCode('JAZZ-MUM')
+            .named('Mumbai Jazz Night')
+            .at('Blue Frog, Mumbai')
+            .inCategory('CONCERT')
+            .startingIn('2d')
+            .pricedAtPaise(80_000)
+            .build(),
+        );
+        await repo.create(
+          anEvent()
+            .withCode('TECH-BLR')
+            .named('Bengaluru Tech Summit')
+            .at('BIEC, Bengaluru')
+            .inCategory('CONFERENCE')
+            .startingIn('10d')
+            .pricedAtPaise(250_000)
+            .build(),
+        );
+        await repo.create(
+          anEvent()
+            .withCode('JAZZ-OLD')
+            .named('Old Jazz Gig')
+            .at('Blue Frog, Mumbai')
+            .inCategory('CONCERT')
+            .startingIn('-1d')
+            .pricedAtPaise(10_000)
+            .build(),
+        );
+        await repo.create(
+          anEvent()
+            .withCode('CRICKET')
+            .named('Test Match')
+            .at('Wankhede, Mumbai')
+            .inCategory('SPORTS')
+            .startingIn('20d')
+            .pricedAtPaise(50_000)
+            .build(),
+        );
+      });
+
+      const search = (criteria: Partial<EventSearchQuery> = {}) =>
+        repo.search({ now: FIXED_NOW, page: 1, limit: 10, ...criteria });
+      const codes = async (criteria: Partial<EventSearchQuery> = {}) =>
+        (await search(criteria)).data.map((event) => event.code);
+
+      it('returns only upcoming events, soonest first, when no filter is given', async () => {
+        expect(await codes()).toEqual(['JAZZ-MUM', 'TECH-BLR', 'CRICKET']);
+      });
+
+      it('matches part of the name, ignoring case', async () => {
+        expect(await codes({ name: 'jAzZ' })).toEqual(['JAZZ-MUM']);
+      });
+
+      it('matches part of the venue, ignoring case', async () => {
+        expect(await codes({ venue: 'mumbai' })).toEqual(['JAZZ-MUM', 'CRICKET']);
+      });
+
+      it('filters by category', async () => {
+        expect(await codes({ category: 'CONFERENCE' })).toEqual(['TECH-BLR']);
+      });
+
+      it('filters by an inclusive date range', async () => {
+        expect(await codes({ from: shift(FIXED_NOW, '5d'), to: shift(FIXED_NOW, '10d') })).toEqual([
+          'TECH-BLR',
+        ]);
+      });
+
+      it('filters by an inclusive price range in paise', async () => {
+        expect(await codes({ minPricePaise: 50_000, maxPricePaise: 80_000 })).toEqual([
+          'JAZZ-MUM',
+          'CRICKET',
+        ]);
+      });
+
+      it('combines filters with AND', async () => {
+        expect(await codes({ venue: 'mumbai', category: 'SPORTS' })).toEqual(['CRICKET']);
+      });
+
+      it('paginates results and reports the filtered total', async () => {
+        const page = await search({ venue: 'mumbai', limit: 1, page: 2 });
+
+        expect(page).toMatchObject({ page: 2, limit: 1, total: 2 });
+        expect(page.data.map((event) => event.code)).toEqual(['CRICKET']);
+      });
     });
   });
 }

@@ -7,6 +7,7 @@ import { RegisterUser } from '@/application/auth/RegisterUser';
 import { CreateEvent } from '@/application/events/CreateEvent';
 import { DeleteEvent } from '@/application/events/DeleteEvent';
 import { ListUpcomingEvents } from '@/application/events/ListUpcomingEvents';
+import { SearchEvents } from '@/application/events/SearchEvents';
 import { UpdateEvent } from '@/application/events/UpdateEvent';
 import type { Clock } from '@/application/ports/Clock';
 import type { Env } from '@/config/env';
@@ -53,6 +54,7 @@ export function buildContainer({
   );
   const eventsController = new EventsController({
     listUpcoming: new ListUpcomingEvents(events, clock),
+    search: new SearchEvents(events, clock),
     create: new CreateEvent(events, clock),
     update: new UpdateEvent(events, clock),
     delete: new DeleteEvent(events),

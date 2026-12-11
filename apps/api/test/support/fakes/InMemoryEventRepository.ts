@@ -3,6 +3,7 @@ import type {
   DeleteEventResult,
   EventDetailsChanges,
   EventReader,
+  EventSearchQuery,
   EventWriter,
   NewEvent,
   UpcomingEventsQuery,
@@ -11,6 +12,20 @@ import type { Page } from '@/application/shared/Page';
 import type { Event } from '@/domain/event/Event';
 import type { EventCode } from '@/domain/event/EventCode';
 import { DuplicateEventCodeError } from '@/domain/event/errors';
+
+const contains = (text: string, part: string) => text.toLowerCase().includes(part.toLowerCase());
+
+/** In-memory equivalents of the Prisma filters; the contract suite keeps them in step. */
+const FILTERS: ReadonlyArray<(event: Event, q: EventSearchQuery) => boolean> = [
+  (e, q) => e.startsAt > q.now,
+  (e, q) => !q.name || contains(e.name, q.name),
+  (e, q) => !q.venue || contains(e.venue, q.venue),
+  (e, q) => !q.category || e.category === q.category,
+  (e, q) => !q.from || e.startsAt >= q.from,
+  (e, q) => !q.to || e.startsAt <= q.to,
+  (e, q) => q.minPricePaise === undefined || e.pricePaise >= q.minPricePaise,
+  (e, q) => q.maxPricePaise === undefined || e.pricePaise <= q.maxPricePaise,
+];
 
 export class InMemoryEventRepository implements EventReader, EventWriter {
   readonly events = new Map<string, Event>();
@@ -23,12 +38,21 @@ export class InMemoryEventRepository implements EventReader, EventWriter {
     return [...this.events.values()].find((event) => event.code === code.value) ?? null;
   }
 
-  async listUpcoming({ now, page, limit }: UpcomingEventsQuery): Promise<Page<Event>> {
-    const upcoming = [...this.events.values()]
-      .filter((event) => event.startsAt > now)
+  async listUpcoming(query: UpcomingEventsQuery): Promise<Page<Event>> {
+    return this.search(query);
+  }
+
+  async search(query: EventSearchQuery): Promise<Page<Event>> {
+    const matching = [...this.events.values()]
+      .filter((event) => FILTERS.every((matches) => matches(event, query)))
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-    const start = (page - 1) * limit;
-    return { data: upcoming.slice(start, start + limit), page, limit, total: upcoming.length };
+    const start = (query.page - 1) * query.limit;
+    return {
+      data: matching.slice(start, start + query.limit),
+      page: query.page,
+      limit: query.limit,
+      total: matching.length,
+    };
   }
 
   async create(input: NewEvent): Promise<Event> {
