@@ -1,11 +1,13 @@
 /**
  * The single place where business error codes become HTTP status codes.
- * Unlisted domain codes fall back to 400.
+ * Unlisted domain codes (invalid values) fall back to 400.
  */
 const STATUS_BY_CODE: Readonly<Record<string, number>> = {
-  INVALID_EMAIL: 400,
-  EMAIL_TAKEN: 409,
   INVALID_CREDENTIALS: 401,
+  EVENT_NOT_FOUND: 404,
+  EMAIL_TAKEN: 409,
+  DUPLICATE_EVENT_CODE: 409,
+  EVENT_HAS_BOOKINGS: 409,
 };
 
 export function statusForDomainCode(code: string): number {

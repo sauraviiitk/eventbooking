@@ -23,3 +23,29 @@ model User {
 
   @@map("users")
 }
+
+enum Category {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+}
+
+/// CHECK constraints (seats_available >= 0, price_paise >= 0) live in the migration SQL.
+model Event {
+  id             String   @id @default(uuid()) @db.Uuid
+  /// Normalised upper-case.
+  code           String   @unique
+  name           String
+  venue          String
+  category       Category
+  startsAt       DateTime @map("starts_at") @db.Timestamptz(3)
+  pricePaise     Int      @map("price_paise")
+  seatsAvailable Int      @map("seats_available")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([startsAt])
+  @@index([category])
+  @@map("events")
+}
