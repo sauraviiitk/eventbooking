@@ -5,6 +5,7 @@ import { type FormEvent, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { BookDialog } from '@/features/bookings/BookDialog';
 import { Pagination } from '@/components/ui/Pagination';
 import { EventCard, EventCardSkeleton } from '@/features/events/EventCard';
 import { FilterPanel } from '@/features/events/FilterPanel';
@@ -52,7 +53,7 @@ export function EventsPage() {
   const filtersKey = toSearchParams(filters).toString();
   const events = useEvents(filters);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [, setSelected] = useState<EventDto | null>(null);
+  const [selected, setSelected] = useState<EventDto | null>(null);
   const now = new Date();
 
   const apply = (next: EventFilters) => setSearchParams(toSearchParams(next));
@@ -196,6 +197,10 @@ export function EventsPage() {
           {content}
         </section>
       </div>
+
+      {selected && (
+        <BookDialog key={selected.id} event={selected} onClose={() => setSelected(null)} />
+      )}
 
       <Dialog open={drawerOpen} onClose={setDrawerOpen} className="relative z-50 lg:hidden">
         <DialogBackdrop className="fixed inset-0 bg-on-surface/50" />
