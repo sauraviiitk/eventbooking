@@ -3,7 +3,11 @@ import type { EventReader, EventWriter } from '@/application/ports/EventReposito
 import type { Category } from '@/domain/event/Category';
 import { type Event, hasStarted } from '@/domain/event/Event';
 import { EventCode } from '@/domain/event/EventCode';
-import { EventInPastError, InvalidSeatCountError } from '@/domain/event/errors';
+import {
+  DuplicateEventCodeError,
+  EventInPastError,
+  InvalidSeatCountError,
+} from '@/domain/event/errors';
 import { Money } from '@/domain/shared/Money';
 
 export interface CreateEventInput {
@@ -31,6 +35,10 @@ export class CreateEvent {
     }
     if (hasStarted(input, this.clock.now())) {
       throw new EventInPastError(input.startsAt);
+    }
+    // Friendly early check; the unique index in the store remains the guard against races.
+    if (await this.events.findByCode(code)) {
+      throw new DuplicateEventCodeError(code.value);
     }
 
     return this.events.create({

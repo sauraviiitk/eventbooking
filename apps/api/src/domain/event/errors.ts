@@ -10,6 +10,14 @@ export class InvalidEventCodeError extends DomainError {
   }
 }
 
+export class DuplicateEventCodeError extends DomainError {
+  readonly code = 'DUPLICATE_EVENT_CODE';
+
+  constructor(eventCode: string) {
+    super(`An event with code ${eventCode} already exists`, { eventCode });
+  }
+}
+
 export class EventInPastError extends DomainError {
   readonly code = 'EVENT_IN_PAST';
 
