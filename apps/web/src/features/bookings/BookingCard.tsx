@@ -33,8 +33,8 @@ export function BookingCard({ booking, now, onCancel }: BookingCardProps) {
     <article
       aria-labelledby={titleId}
       className={cn(
-        'flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-6 shadow-sm sm:flex-row sm:items-center',
-        cancelled && 'opacity-75',
+        'flex flex-col justify-between gap-4 rounded-xl border border-border p-6 shadow-sm sm:flex-row sm:items-center',
+        cancelled ? 'bg-background shadow-none' : 'bg-surface',
       )}
     >
       <div className="flex items-start gap-4">
