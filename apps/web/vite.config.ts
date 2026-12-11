@@ -16,6 +16,24 @@ export default defineConfig({
     // In development the API runs on :3000; proxying keeps requests same-origin.
     proxy: { '/api': 'http://localhost:3000' },
   },
+  // `vite preview` serves the production build with the same proxy, for a local smoke test.
+  preview: {
+    port: 4173,
+    proxy: { '/api': 'http://localhost:3000' },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        // Vendor code changes rarely, so it gets its own long-cached chunks. React itself
+        // depends on nothing else, so splitting it out cannot create a chunk cycle.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react';
+          return 'vendor';
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['test/setup.ts'],
