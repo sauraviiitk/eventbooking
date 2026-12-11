@@ -28,6 +28,8 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/main.tsx', 'src/**/*.d.ts'],
       reporter: ['text-summary', 'html', 'lcov'],
+      // Functions sit lower than the rest: small render callbacks inside JSX count individually.
+      thresholds: { statements: 90, branches: 85, functions: 80, lines: 90 },
     },
   },
 });
