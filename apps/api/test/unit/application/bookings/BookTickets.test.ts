@@ -22,7 +22,7 @@ describe('BookTickets', () => {
 
   beforeEach(async () => {
     events = new InMemoryEventRepository();
-    bookings = new InMemoryBookingRepository();
+    bookings = new InMemoryBookingRepository(events);
     clock = new FixedClock();
     bookTickets = new BookTickets(new InMemoryUnitOfWork(events, bookings), clock);
     event = await events.create(anEvent().withSeats(5).pricedAtPaise(150_050).build());
