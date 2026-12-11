@@ -15,7 +15,7 @@ export const CATEGORIES: Record<CategoryDto, CategoryStyle> = {
   CONCERT: {
     label: 'Concert',
     Icon: Music,
-    text: 'text-concert',
+    text: 'text-concert-ink',
     solid: 'bg-concert',
     tint: 'bg-concert-tint',
     gradient: 'from-concert to-concert/80',
@@ -23,7 +23,7 @@ export const CATEGORIES: Record<CategoryDto, CategoryStyle> = {
   CONFERENCE: {
     label: 'Conference',
     Icon: Presentation,
-    text: 'text-conference',
+    text: 'text-conference-ink',
     solid: 'bg-conference',
     tint: 'bg-conference-tint',
     gradient: 'from-conference to-conference/80',
@@ -31,7 +31,7 @@ export const CATEGORIES: Record<CategoryDto, CategoryStyle> = {
   SPORTS: {
     label: 'Sports',
     Icon: Trophy,
-    text: 'text-sports',
+    text: 'text-sports-ink',
     solid: 'bg-sports',
     tint: 'bg-sports-tint',
     gradient: 'from-sports to-sports/80',
@@ -39,7 +39,7 @@ export const CATEGORIES: Record<CategoryDto, CategoryStyle> = {
   THEATRE: {
     label: 'Theatre',
     Icon: Drama,
-    text: 'text-theatre',
+    text: 'text-theatre-ink',
     solid: 'bg-theatre',
     tint: 'bg-theatre-tint',
     gradient: 'from-theatre to-theatre/80',

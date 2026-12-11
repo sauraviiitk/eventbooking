@@ -34,12 +34,16 @@
 
   --color-concert: #e11d48;
   --color-concert-tint: #fff1f2;
+  --color-concert-ink: #be123c;
   --color-conference: #0284c7;
   --color-conference-tint: #f0f9ff;
+  --color-conference-ink: #0369a1;
   --color-sports: #059669;
   --color-sports-tint: #ecfdf5;
+  --color-sports-ink: #047857;
   --color-theatre: #d97706;
   --color-theatre-tint: #fffbeb;
+  --color-theatre-ink: #b45309;
 
   --text-headline-lg: 30px;
   --text-headline-lg--line-height: 36px;
