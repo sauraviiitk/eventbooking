@@ -1,7 +1,7 @@
 import type { EventDto, Paginated } from '@event-booking/contracts';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Info, SearchX } from 'lucide-react';
+import { CircleAlert, Info, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -155,7 +155,8 @@ function EventForm({ event }: { event?: EventDto }) {
             })}
           </div>
           {errors.category && (
-            <p id="category-error" className="text-body-sm text-danger">
+            <p id="category-error" className="flex items-center gap-1 text-body-sm text-danger">
+              <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {errors.category.message}
             </p>
           )}
