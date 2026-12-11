@@ -1,0 +1,21 @@
+# Render blueprint for the API. Postgres is hosted on Neon; set DATABASE_URL to its direct
+# (non-pooled) connection string, because migrations run when the container starts.
+services:
+  - type: web
+    name: event-booking-api
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    # CI triggers deploys through the deploy hook, only after every check passes on main.
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false

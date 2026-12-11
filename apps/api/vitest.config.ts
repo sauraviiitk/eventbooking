@@ -10,6 +10,22 @@ export default defineConfig({
   },
   test: {
     passWithNoTests: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      exclude: [
+        // Process wiring with no logic of its own.
+        'src/server.ts',
+        // Interfaces and types only: nothing executes.
+        'src/**/*.d.ts',
+        'src/application/ports/**',
+        'src/application/shared/Page.ts',
+        'src/application/auth/AuthResult.ts',
+      ],
+      reporter: ['text-summary', 'html', 'lcov'],
+      // A floor below the current figures (about 95%), so CI fails if coverage slips.
+      thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
+    },
     projects: [
       {
         extends: true,

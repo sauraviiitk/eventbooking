@@ -15,5 +15,21 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://event_booking:event_booking@db:5432/event_booking
+      JWT_SECRET: local-docker-secret-change-me-at-least-32-chars
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - '3000:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:
