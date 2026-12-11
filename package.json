@@ -9,5 +9,8 @@
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
   }
 }
