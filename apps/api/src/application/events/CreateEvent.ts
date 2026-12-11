@@ -1,9 +1,9 @@
 import type { Clock } from '@/application/ports/Clock';
 import type { EventReader, EventWriter } from '@/application/ports/EventRepository';
 import type { Category } from '@/domain/event/Category';
-import type { Event } from '@/domain/event/Event';
+import { type Event, hasStarted } from '@/domain/event/Event';
 import { EventCode } from '@/domain/event/EventCode';
-import { InvalidSeatCountError } from '@/domain/event/errors';
+import { EventInPastError, InvalidSeatCountError } from '@/domain/event/errors';
 import { Money } from '@/domain/shared/Money';
 
 export interface CreateEventInput {
@@ -28,6 +28,9 @@ export class CreateEvent {
     const price = Money.fromRupees(input.price);
     if (!Number.isInteger(input.seats) || input.seats < 0) {
       throw new InvalidSeatCountError(input.seats);
+    }
+    if (hasStarted(input, this.clock.now())) {
+      throw new EventInPastError(input.startsAt);
     }
 
     return this.events.create({

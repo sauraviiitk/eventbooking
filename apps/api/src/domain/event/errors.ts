@@ -10,6 +10,14 @@ export class InvalidEventCodeError extends DomainError {
   }
 }
 
+export class EventInPastError extends DomainError {
+  readonly code = 'EVENT_IN_PAST';
+
+  constructor(startsAt: Date) {
+    super('An event must start in the future', { startsAt: startsAt.toISOString() });
+  }
+}
+
 export class InvalidSeatCountError extends DomainError {
   readonly code = 'INVALID_SEAT_COUNT';
 
