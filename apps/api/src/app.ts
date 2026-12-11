@@ -4,7 +4,9 @@ import express, { type Express, type Router } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
+import swaggerUi from 'swagger-ui-express';
 import { errorHandler, notFoundHandler } from '@/interface/http/middleware/errorHandler';
+import { openApiDocument } from '@/interface/http/openapi';
 
 export interface AppDependencies {
   logger: Logger;
@@ -45,6 +47,12 @@ export function createApp(deps: AppDependencies): Express {
       res.status(503).json({ status: 'unavailable' });
     }
   });
+
+  const docs = openApiDocument();
+  app.get('/api/docs/openapi.json', (_req, res) => {
+    res.json(docs);
+  });
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(docs));
 
   for (const [path, router] of deps.routers ?? []) {
     app.use(`/api${path}`, router);
