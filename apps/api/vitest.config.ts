@@ -25,7 +25,8 @@ export default defineConfig({
           include: ['test/integration/**/*.test.ts', 'test/api/**/*.test.ts'],
           globalSetup: ['test/support/globalSetup.ts'],
           // One database is shared, so files run one after another and reset it between tests.
-          fileParallelism: false,
+          pool: 'forks',
+          poolOptions: { forks: { singleFork: true } },
           testTimeout: 30_000,
           hookTimeout: 180_000,
         },
