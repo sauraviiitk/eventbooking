@@ -26,6 +26,7 @@ export default tseslint.config(
   },
   {
     files: ['apps/web/**/*.{ts,tsx}'],
+    ignores: ['apps/web/e2e/**'],
     ...reactHooks.configs.flat['recommended-latest'],
     languageOptions: {
       globals: { ...globals.browser },

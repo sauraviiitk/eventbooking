@@ -33,8 +33,8 @@ function SearchBar({ value, onSearch }: { value: string; onSearch: (q: string) =
         />
         <input
           type="search"
-          aria-label="Search events by name or venue"
-          placeholder="Search events by name or venue"
+          aria-label="Search events by name"
+          placeholder="Search events by name"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="w-full rounded-lg border border-border bg-surface py-3 pr-3 pl-11 text-body-lg placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 focus:outline-none"

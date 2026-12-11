@@ -63,6 +63,24 @@ describe('my bookings page', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a free booking as Free rather than a zero amount', async () => {
+    const devfest = aBooking({
+      tickets: 3,
+      unitPrice: '0.00',
+      unitPricePaise: 0,
+      totalPrice: '0.00',
+      totalPricePaise: 0,
+      event: { ...summary(ipl), name: 'DevFest Hyderabad', code: 'DEVFEST-HYD' },
+    });
+    serveBookings([devfest]);
+    renderApp('/bookings');
+
+    await screen.findByRole('article', { name: 'DevFest Hyderabad' });
+    expect(card('DevFest Hyderabad').getByText('3 tickets · Free')).toBeInTheDocument();
+    expect(card('DevFest Hyderabad').getByText('Free')).toBeInTheDocument();
+    expect(card('DevFest Hyderabad').queryByText('₹0.00')).not.toBeInTheDocument();
+  });
+
   it('offers cancellation only for confirmed bookings of events that have not started', async () => {
     serveBookings();
     renderApp('/bookings');

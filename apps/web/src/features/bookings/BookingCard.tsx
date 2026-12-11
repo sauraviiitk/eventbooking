@@ -5,13 +5,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { CATEGORIES } from '@/lib/categories';
 import { cn } from '@/lib/cn';
 import { canCancel } from '@/lib/events';
-import {
-  calendarTile,
-  formatDateTime,
-  formatEventDate,
-  formatPrice,
-  formatRupees,
-} from '@/lib/format';
+import { calendarTile, formatDateTime, formatEventDate, formatPrice } from '@/lib/format';
 
 export interface BookingCardProps {
   booking: BookingDto;
@@ -33,8 +27,8 @@ export function BookingCard({ booking, now, onCancel }: BookingCardProps) {
     <article
       aria-labelledby={titleId}
       className={cn(
-        'flex flex-col justify-between gap-4 rounded-xl border border-border bg-surface p-6 shadow-sm sm:flex-row sm:items-center',
-        cancelled && 'opacity-75',
+        'flex flex-col justify-between gap-4 rounded-xl border border-border p-6 shadow-sm sm:flex-row sm:items-center',
+        cancelled ? 'bg-background shadow-none' : 'bg-surface',
       )}
     >
       <div className="flex items-start gap-4">
@@ -94,7 +88,7 @@ export function BookingCard({ booking, now, onCancel }: BookingCardProps) {
             </span>
           )}
           <span className="text-headline-sm tabular-nums">
-            {formatRupees(booking.totalPricePaise)}
+            {formatPrice(booking.totalPricePaise)}
           </span>
           <span className="text-body-sm text-on-surface-secondary">
             {cancelled && booking.cancelledAt
