@@ -50,3 +50,11 @@ export class InvalidSeatCountError extends DomainError {
     super(`Seat count must be a whole number of at least zero, got ${seats}`, { seats });
   }
 }
+
+export class InvalidSearchFilterError extends DomainError {
+  readonly code = 'INVALID_SEARCH_FILTER';
+
+  constructor(message: string, details: Record<string, unknown> = {}) {
+    super(message, details);
+  }
+}

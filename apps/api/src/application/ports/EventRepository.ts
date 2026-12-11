@@ -20,6 +20,19 @@ export interface UpcomingEventsQuery extends PageRequest {
   now: Date;
 }
 
+/** All filters are optional and combine with AND; only upcoming events are ever returned. */
+export interface EventSearchCriteria {
+  name?: string;
+  venue?: string;
+  category?: Category;
+  from?: Date;
+  to?: Date;
+  minPricePaise?: number;
+  maxPricePaise?: number;
+}
+
+export interface EventSearchQuery extends EventSearchCriteria, UpcomingEventsQuery {}
+
 export type DeleteEventResult = 'deleted' | 'not_found' | 'has_bookings';
 
 /** Read side, split from writes so use cases depend only on what they use. */
@@ -28,6 +41,8 @@ export interface EventReader {
   findByCode(code: EventCode): Promise<Event | null>;
   /** Events starting after `now`, soonest first. */
   listUpcoming(query: UpcomingEventsQuery): Promise<Page<Event>>;
+  /** Upcoming events matching every given filter, soonest first. */
+  search(query: EventSearchQuery): Promise<Page<Event>>;
 }
 
 export interface EventWriter {
