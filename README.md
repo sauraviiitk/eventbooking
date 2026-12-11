@@ -1,7 +1,200 @@
 # Event ticket booking system
 
-A full-stack event ticket booking system: an Express + Prisma API on PostgreSQL and a React SPA,
-organised as a pnpm monorepo.
+[![CI](https://github.com/sauraviiitk/eventbooking/actions/workflows/ci.yml/badge.svg)](https://github.com/sauraviiitk/eventbooking/actions/workflows/ci.yml)
 
-> Work in progress. Setup instructions, architecture notes and live links are added as the build
-> progresses.
+Users browse and search upcoming events, book tickets and cancel their bookings; admins
+create, edit and delete events and add seats. The backend is an Express + Prisma API on
+PostgreSQL, organised as a pnpm monorepo that shares its Zod contracts with the web client.
+
+| Live     | URL                            |
+| -------- | ------------------------------ |
+| Web app  | _to be added after deployment_ |
+| API      | _to be added after deployment_ |
+| API docs | `<api-url>/api/docs`           |
+
+> Free hosting tiers sleep when idle, so the first request after a while can take up to a
+> minute while the API wakes up.
+
+## Contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Demo accounts](#demo-accounts)
+- [API](#api)
+- [Testing](#testing)
+- [Design decisions](#design-decisions)
+- [My AI Usage](#my-ai-usage)
+
+## Features
+
+- Register and log in; passwords hashed with bcrypt, JWT bearer tokens, rate-limited auth.
+- Upcoming events, paginated, soonest first; search by text, venue, category, date range and
+  price range (filters combine with AND).
+- Book tickets: seats are taken with one atomic SQL update, so concurrent bookings can never
+  oversell an event. The ticket price is snapshotted on the booking.
+- My bookings, newest first, and cancellation before the event starts (seats are released).
+- Admin: create, update and delete events (deletion refused while bookings are confirmed),
+  add seats.
+- One error format everywhere: `{ "error": { "code", "message", "details" } }`.
+- OpenAPI docs generated from the same Zod schemas that validate requests.
+
+## Architecture
+
+```
+apps/
+  api/                 Express 5 + Prisma API
+    src/
+      domain/          entities, value objects (Money, EventCode, TicketCount), typed errors
+      application/     one use case per class + the ports (interfaces) they depend on
+      infrastructure/  Prisma repositories, bcrypt, JWT, pino, system clock
+      interface/http/  controllers, routes, validation, error mapping, OpenAPI
+      container.ts     composition root: the only place that wires concrete classes
+      app.ts           builds the Express app (used by Supertest)
+      server.ts        listens and shuts down gracefully
+    prisma/            schema, migrations, seed
+    test/              unit, integration (real Postgres) and HTTP tests
+packages/
+  contracts/           Zod request schemas and DTO types shared by API and web
+docs/adr/              architecture decision records
+```
+
+Dependencies point inwards: `domain` imports nothing, `application` imports only `domain`,
+and ESLint rules fail the build if that is broken. Use cases depend on ports, so they are
+tested against in-memory fakes; each fake runs the same contract tests as its Prisma
+adapter.
+
+The database enforces the rules that must never break: unique event codes and emails,
+`seats_available >= 0`, `tickets >= 1`, and `total = unit price × tickets`.
+
+## Getting started
+
+Requirements: Node 22 (see `.nvmrc`), pnpm via Corepack (`corepack enable`) and Docker.
+
+### Run everything with Docker
+
+```bash
+docker compose up --build
+```
+
+This starts Postgres and the API on <http://localhost:3000>; migrations run on start-up.
+The production image has no dev tools, so load the demo data from your machine. The
+compose database is also published on `localhost:5433`:
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env
+pnpm --filter @event-booking/api db:seed
+```
+
+### Run the API locally
+
+```bash
+pnpm install
+docker compose up -d db                 # Postgres on localhost:5433
+cp apps/api/.env.example apps/api/.env  # adjust if needed
+pnpm --filter @event-booking/api db:deploy
+pnpm --filter @event-booking/api db:seed
+pnpm --filter @event-booking/api dev    # http://localhost:3000
+```
+
+Open <http://localhost:3000/api/docs> for interactive API docs.
+
+### Useful scripts
+
+| Command                                             | What it does                        |
+| --------------------------------------------------- | ----------------------------------- |
+| `pnpm lint` / `pnpm format:check`                   | ESLint and Prettier across the repo |
+| `pnpm typecheck`                                    | `tsc --noEmit` in every workspace   |
+| `pnpm --filter @event-booking/api test:unit`        | Fast tests, no database             |
+| `pnpm --filter @event-booking/api test:integration` | Prisma and HTTP tests on Postgres   |
+| `pnpm --filter @event-booking/api test:coverage`    | All API tests with coverage report  |
+| `pnpm --filter @event-booking/api build`            | Bundle the server into `dist/`      |
+
+## Environment variables
+
+Set in `apps/api/.env` (copied from `.env.example`).
+
+| Variable              | Required | Default                 | Purpose                                   |
+| --------------------- | -------- | ----------------------- | ----------------------------------------- |
+| `DATABASE_URL`        | yes      |                         | PostgreSQL connection string              |
+| `JWT_SECRET`          | yes      |                         | HS256 signing key, at least 32 characters |
+| `JWT_EXPIRES_IN`      | no       | `1h`                    | Token lifetime                            |
+| `PORT`                | no       | `3000`                  | HTTP port                                 |
+| `NODE_ENV`            | no       | `development`           | `development`, `test` or `production`     |
+| `CORS_ORIGIN`         | no       | `http://localhost:5173` | Comma-separated list of allowed origins   |
+| `BCRYPT_COST`         | no       | `12`                    | bcrypt work factor                        |
+| `AUTH_RATE_LIMIT_MAX` | no       | `20`                    | Auth requests per IP per 15 minutes       |
+| `LOG_LEVEL`           | no       | `info`                  | pino log level                            |
+| `ADMIN_EMAIL`         | seed     |                         | Admin account created by the seed script  |
+| `ADMIN_PASSWORD`      | seed     |                         | Its password                              |
+
+## Demo accounts
+
+Created by the seed script, together with twelve sample events across all categories
+(one sold out, one nearly sold out).
+
+| Role  | Email               | Password     |
+| ----- | ------------------- | ------------ |
+| Admin | `admin@example.com` | `Admin12345` |
+| User  | `user@example.com`  | `User12345`  |
+
+Registration always creates a regular user; admins come only from the seed.
+
+## API
+
+All routes are under `/api`. Every route except health and auth needs
+`Authorization: Bearer <token>`.
+
+| Method | Path                    | Who   | Notes                                              |
+| ------ | ----------------------- | ----- | -------------------------------------------------- |
+| POST   | `/auth/register`        | any   | Returns `{ user, token }`                          |
+| POST   | `/auth/login`           | any   | Same error for unknown email and bad password      |
+| GET    | `/events`               | user  | Upcoming events, `?page=&limit=`                   |
+| GET    | `/events/search`        | user  | `q, venue, category, from, to, minPrice, maxPrice` |
+| POST   | `/events`               | admin | Create                                             |
+| PUT    | `/events/:id`           | admin | Edit details (not seats)                           |
+| DELETE | `/events/:id`           | admin | `409 EVENT_HAS_BOOKINGS` if bookings confirmed     |
+| POST   | `/events/:id/add-seats` | admin | `{ seats }`                                        |
+| POST   | `/events/:id/book`      | user  | `{ tickets }`; `409 SEATS_UNAVAILABLE`             |
+| GET    | `/bookings/me`          | user  | Newest first, with event summary                   |
+| POST   | `/bookings/:id/cancel`  | owner | Releases the seats                                 |
+| GET    | `/health`               | any   | Checks the database                                |
+
+Money is returned as a rupee string (`"1499.00"`) with the exact integer paise alongside
+(`149900`). Times are ISO 8601 in UTC.
+
+| Status | Meaning                                                                           |
+| ------ | --------------------------------------------------------------------------------- |
+| 400    | Validation failed (`details.issues` lists each field)                             |
+| 401    | Missing or invalid token, or wrong credentials                                    |
+| 403    | Admin only, or not your booking                                                   |
+| 404    | Event or booking not found                                                        |
+| 409    | Duplicate code or email, seats unavailable, already cancelled, event has bookings |
+| 422    | The event has already started                                                     |
+| 429    | Too many auth attempts                                                            |
+
+## Testing
+
+Tests were written first; the commit history shows each `test:` commit followed by the
+`feat:` commit that made it pass.
+
+- **Unit** — domain rules and use cases with in-memory fakes and a fixed clock.
+- **Contract** — the same suites run against each in-memory fake and its Prisma adapter.
+- **Integration and HTTP** — Prisma adapters and every endpoint through Supertest against a
+  real PostgreSQL 16 (Testcontainers locally, a service container in CI).
+- **Concurrency** — 25 parallel requests for an event with 10 seats: exactly 10 succeed and
+  seats end at 0. Parallel cancellations release seats only once.
+
+CI runs lint, format, typecheck, all tests with a 90% coverage floor (currently about 95%),
+and builds the Docker image on every pull request and push to `main`.
+
+## Design decisions
+
+See [docs/adr](docs/adr/README.md): Express with ports and adapters, the atomic seat update,
+money as integer paise, the delete policy and token storage.
+
+## My AI Usage
+
+<!-- Tools used, how each was used, and a reflection. Raw session exports go in prompts/. -->
