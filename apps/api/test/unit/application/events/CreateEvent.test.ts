@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CreateEvent, type CreateEventInput } from '@/application/events/CreateEvent';
 import {
+  DuplicateEventCodeError,
   EventInPastError,
   InvalidEventCodeError,
   InvalidSeatCountError,
@@ -57,5 +58,14 @@ describe('CreateEvent', () => {
     await expect(createEvent.execute(input({ startsAt: FIXED_NOW }))).rejects.toThrow(
       EventInPastError,
     );
+  });
+
+  it('rejects creating an event with an existing code, ignoring case', async () => {
+    await createEvent.execute(input({ code: 'IPL-FINAL' }));
+
+    await expect(createEvent.execute(input({ code: 'ipl-final' }))).rejects.toThrow(
+      DuplicateEventCodeError,
+    );
+    expect(events.events.size).toBe(1);
   });
 });
