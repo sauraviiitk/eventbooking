@@ -102,7 +102,7 @@ describe('auth API', () => {
 
   describe('rate limiting', () => {
     it('returns 429 once the attempt limit is reached', async () => {
-      const limited = buildTestApp(prisma, { AUTH_RATE_LIMIT_MAX: '2' });
+      const limited = buildTestApp(prisma, { env: { AUTH_RATE_LIMIT_MAX: '2' } });
       const attempt = () =>
         request(limited).post('/api/auth/login').send({ email: 'x@y.co', password: 'nope' });
 
