@@ -1,6 +1,7 @@
 import type { Clock } from '@/application/ports/Clock';
 import type { UnitOfWork } from '@/application/ports/UnitOfWork';
 import type { Booking } from '@/domain/booking/Booking';
+import { SeatsUnavailableError } from '@/domain/booking/errors';
 import { TicketCount } from '@/domain/booking/TicketCount';
 import { Money } from '@/domain/shared/Money';
 
@@ -20,10 +21,12 @@ export class BookTickets {
     const tickets = TicketCount.of(input.tickets);
     const now = this.clock.now();
 
-    return this.uow.run(async ({ seats, bookings }) => {
+    return this.uow.run(async ({ seats, bookings, events }) => {
       const reservation = await seats.reserveSeats(input.eventId, tickets.value, now);
       if (!reservation) {
-        throw new Error('Seats could not be reserved');
+        // The atomic reservation failed; look up why, only to report the right error.
+        const event = await events.findById(input.eventId);
+        throw new SeatsUnavailableError(tickets.value, event?.seatsAvailable ?? 0);
       }
 
       const unitPrice = Money.fromPaise(reservation.pricePaise);
