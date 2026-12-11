@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { BookTickets } from '@/application/bookings/BookTickets';
+import { InvalidTicketCountError } from '@/domain/booking/errors';
+import type { Event } from '@/domain/event/Event';
+import { anEvent } from '@test/support/builders/EventBuilder';
+import { InMemoryBookingRepository } from '@test/support/fakes/InMemoryBookingRepository';
+import { InMemoryEventRepository } from '@test/support/fakes/InMemoryEventRepository';
+import { InMemoryUnitOfWork } from '@test/support/fakes/InMemoryUnitOfWork';
+import { FIXED_NOW, FixedClock } from '@test/support/FixedClock';
+
+describe('BookTickets', () => {
+  let events: InMemoryEventRepository;
+  let bookings: InMemoryBookingRepository;
+  let clock: FixedClock;
+  let bookTickets: BookTickets;
+  let event: Event;
+
+  beforeEach(async () => {
+    events = new InMemoryEventRepository();
+    bookings = new InMemoryBookingRepository();
+    clock = new FixedClock();
+    bookTickets = new BookTickets(new InMemoryUnitOfWork(events, bookings), clock);
+    event = await events.create(anEvent().withSeats(5).pricedAtPaise(150_050).build());
+  });
+
+  const seatsLeft = async () => (await events.findById(event.id))?.seatsAvailable;
+
+  it('stores user, event, tickets, total = price x tickets, booked_at and CONFIRMED', async () => {
+    const booking = await bookTickets.execute({ userId: 'user-1', eventId: event.id, tickets: 3 });
+
+    expect(booking).toMatchObject({
+      userId: 'user-1',
+      eventId: event.id,
+      tickets: 3,
+      unitPricePaise: 150_050,
+      totalPricePaise: 450_150,
+      status: 'CONFIRMED',
+      bookedAt: FIXED_NOW,
+      cancelledAt: null,
+    });
+    expect(bookings.all()).toHaveLength(1);
+  });
+
+  it('takes the booked tickets out of the seats available', async () => {
+    await bookTickets.execute({ userId: 'user-1', eventId: event.id, tickets: 2 });
+
+    expect(await seatsLeft()).toBe(3);
+  });
+
+  it('rejects zero tickets before touching seats', async () => {
+    await expect(
+      bookTickets.execute({ userId: 'user-1', eventId: event.id, tickets: 0 }),
+    ).rejects.toThrow(InvalidTicketCountError);
+    expect(await seatsLeft()).toBe(5);
+  });
+});
