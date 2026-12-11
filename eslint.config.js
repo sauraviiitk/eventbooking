@@ -23,6 +23,10 @@ export default tseslint.config(
       'no-console': 'warn',
     },
   },
+  {
+    files: ['apps/api/prisma/**/*.ts'],
+    rules: { 'no-console': 'off' },
+  },
   // Architecture boundaries: dependencies point inward to the domain.
   {
     files: ['apps/api/src/domain/**/*.ts'],
