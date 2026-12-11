@@ -7,7 +7,7 @@ import { anEvent } from '../builders/EventBuilder';
 import { FIXED_NOW } from '../FixedClock';
 import { shift } from '../time';
 
-type SeatStore = EventSeatReserver & EventWriter & Pick<EventReader, 'findById'>;
+type SeatStore = EventSeatReserver & Pick<EventWriter, 'create'> & Pick<EventReader, 'findById'>;
 
 export function describeSeatReserverContract(
   name: string,
