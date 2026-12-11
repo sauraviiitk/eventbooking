@@ -8,6 +8,15 @@ export class InvalidTicketCountError extends DomainError {
   }
 }
 
+/** Bookings and cancellations close once the event starts. */
+export class EventAlreadyStartedError extends DomainError {
+  readonly code = 'EVENT_ALREADY_STARTED';
+
+  constructor(eventId: string) {
+    super('This event has already started', { eventId });
+  }
+}
+
 export class SeatsUnavailableError extends DomainError {
   readonly code = 'SEATS_UNAVAILABLE';
 

@@ -1,8 +1,10 @@
 import type { Clock } from '@/application/ports/Clock';
 import type { UnitOfWork } from '@/application/ports/UnitOfWork';
 import type { Booking } from '@/domain/booking/Booking';
-import { SeatsUnavailableError } from '@/domain/booking/errors';
+import { EventAlreadyStartedError, SeatsUnavailableError } from '@/domain/booking/errors';
 import { TicketCount } from '@/domain/booking/TicketCount';
+import { hasStarted } from '@/domain/event/Event';
+import { EventNotFoundError } from '@/domain/event/errors';
 import { Money } from '@/domain/shared/Money';
 
 export interface BookTicketsInput {
@@ -26,7 +28,9 @@ export class BookTickets {
       if (!reservation) {
         // The atomic reservation failed; look up why, only to report the right error.
         const event = await events.findById(input.eventId);
-        throw new SeatsUnavailableError(tickets.value, event?.seatsAvailable ?? 0);
+        if (!event) throw new EventNotFoundError(input.eventId);
+        if (hasStarted(event, now)) throw new EventAlreadyStartedError(event.id);
+        throw new SeatsUnavailableError(tickets.value, event.seatsAvailable);
       }
 
       const unitPrice = Money.fromPaise(reservation.pricePaise);
