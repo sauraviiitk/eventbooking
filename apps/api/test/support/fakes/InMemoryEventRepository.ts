@@ -8,7 +8,11 @@ import type {
   NewEvent,
   UpcomingEventsQuery,
 } from '@/application/ports/EventRepository';
-import type { EventSeatReserver, SeatReservation } from '@/application/ports/EventSeatReserver';
+import type {
+  EventSeatAdder,
+  EventSeatReserver,
+  SeatReservation,
+} from '@/application/ports/EventSeatReserver';
 import type { Page } from '@/application/shared/Page';
 import type { Event } from '@/domain/event/Event';
 import type { EventCode } from '@/domain/event/EventCode';
@@ -28,7 +32,9 @@ const FILTERS: ReadonlyArray<(event: Event, q: EventSearchQuery) => boolean> = [
   (e, q) => q.maxPricePaise === undefined || e.pricePaise <= q.maxPricePaise,
 ];
 
-export class InMemoryEventRepository implements EventReader, EventWriter, EventSeatReserver {
+export class InMemoryEventRepository
+  implements EventReader, EventWriter, EventSeatReserver, EventSeatAdder
+{
   readonly events = new Map<string, Event>();
 
   async findById(id: string): Promise<Event | null> {
@@ -100,6 +106,18 @@ export class InMemoryEventRepository implements EventReader, EventWriter, EventS
     if (event) {
       this.events.set(eventId, { ...event, seatsAvailable: event.seatsAvailable + tickets });
     }
+  }
+
+  async addSeats(eventId: string, seats: number): Promise<Event | null> {
+    const event = this.events.get(eventId);
+    if (!event) return null;
+    const updated = {
+      ...event,
+      seatsAvailable: event.seatsAvailable + seats,
+      updatedAt: new Date(),
+    };
+    this.events.set(eventId, updated);
+    return updated;
   }
 
   async delete(id: string): Promise<DeleteEventResult> {
