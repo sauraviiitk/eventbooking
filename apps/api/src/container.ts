@@ -3,8 +3,10 @@ import type { SignOptions } from 'jsonwebtoken';
 import type { Logger } from 'pino';
 import type { AppDependencies } from '@/app';
 import { LoginUser } from '@/application/auth/LoginUser';
-import { BookTickets } from '@/application/bookings/BookTickets';
 import { RegisterUser } from '@/application/auth/RegisterUser';
+import { BookTickets } from '@/application/bookings/BookTickets';
+import { CancelBooking } from '@/application/bookings/CancelBooking';
+import { ListMyBookings } from '@/application/bookings/ListMyBookings';
 import { AddSeats } from '@/application/events/AddSeats';
 import { CreateEvent } from '@/application/events/CreateEvent';
 import { DeleteEvent } from '@/application/events/DeleteEvent';
@@ -14,6 +16,7 @@ import { UpdateEvent } from '@/application/events/UpdateEvent';
 import type { Clock } from '@/application/ports/Clock';
 import type { Env } from '@/config/env';
 import { SystemClock } from '@/infrastructure/clock/SystemClock';
+import { PrismaBookingRepository } from '@/infrastructure/prisma/PrismaBookingRepository';
 import { PrismaEventRepository } from '@/infrastructure/prisma/PrismaEventRepository';
 import { PrismaEventSeatReserver } from '@/infrastructure/prisma/PrismaEventSeatReserver';
 import { PrismaUnitOfWork } from '@/infrastructure/prisma/PrismaUnitOfWork';
@@ -67,8 +70,11 @@ export function buildContainer({
     addSeats: new AddSeats(new PrismaEventSeatReserver(prisma)),
   });
 
+  const unitOfWork = new PrismaUnitOfWork(prisma);
   const bookingsController = new BookingsController({
-    book: new BookTickets(new PrismaUnitOfWork(prisma), clock),
+    book: new BookTickets(unitOfWork, clock),
+    listMine: new ListMyBookings(new PrismaBookingRepository(prisma)),
+    cancel: new CancelBooking(unitOfWork, clock),
   });
 
   return {

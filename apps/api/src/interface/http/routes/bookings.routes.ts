@@ -1,4 +1,8 @@
-import { bookTicketsRequestSchema, idParamsSchema } from '@event-booking/contracts';
+import {
+  bookTicketsRequestSchema,
+  idParamsSchema,
+  paginationQuerySchema,
+} from '@event-booking/contracts';
 import { Router } from 'express';
 import type { TokenService } from '@/application/ports/TokenService';
 import type { BookingsController } from '../controllers/BookingsController';
@@ -15,6 +19,18 @@ export function bookingsRoutes(controller: BookingsController, tokens: TokenServ
     signedIn,
     validate({ params: idParamsSchema, body: bookTicketsRequestSchema }),
     controller.book,
+  );
+  router.get(
+    '/bookings/me',
+    signedIn,
+    validate({ query: paginationQuerySchema }),
+    controller.listMine,
+  );
+  router.post(
+    '/bookings/:id/cancel',
+    signedIn,
+    validate({ params: idParamsSchema }),
+    controller.cancel,
   );
   return router;
 }
