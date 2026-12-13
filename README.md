@@ -272,8 +272,12 @@ money as integer paise, the delete policy and token storage.
 
 ## My AI Usage
 
-**Tool:** Claude Code (Anthropic's coding agent, model Claude Opus) in VS Code, on a Claude
-Pro plan. I used it throughout the project, in one long session.
+**Tools**
+
+- **Claude Code** (Anthropic's coding agent, model Claude Opus) in VS Code, on a Claude Pro
+  plan. I used it throughout the project, in one long session.
+- **Google Stitch** (Google's AI UI design tool), to generate the screen designs from a
+  prompt Claude wrote. The prompt is in the Claude Code transcript.
 
 - **Chat history:** the full session transcript is in [prompts/](prompts/), exactly as
   Claude Code saved it (`.jsonl`), with only credentials, personal details and local paths
@@ -286,7 +290,7 @@ Pro plan. I used it throughout the project, in one long session.
 - Worked out the system design: the monorepo layout, ports and adapters in the API, the
   data model, how overselling is prevented, and how money and dates are handled.
 - Wrote the step-by-step implementation plan the project was built from.
-- Designed the user interface in Google Stitch.
+- Generated and refined the user interface designs in Google Stitch.
 - Deployed everything: the database on Neon, the API on Render and the web app on Vercel,
   including the environment and CORS setup.
 - Reviewed the work as it progressed and tested the running app myself.
