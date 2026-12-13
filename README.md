@@ -25,7 +25,7 @@ Log in with one of the [demo accounts](#demo-accounts).
 - [Environment variables](#environment-variables)
 - [Demo accounts](#demo-accounts)
 - [API](#api)
-- [Testing](#testing)
+- [Testing](#testing) ([test report](docs/test-report.md))
 - [Deployment](#deployment)
 - [Design decisions](#design-decisions)
 - [My AI Usage](#my-ai-usage)
@@ -222,7 +222,8 @@ Money is returned as a rupee string (`"1499.00"`) with the exact integer paise a
 ## Testing
 
 Tests were written first; the commit history shows each `test:` commit followed by the
-`feat:` commit that made it pass.
+`feat:` commit that made it pass. **[Test report](docs/test-report.md):** 438 tests across
+all suites, all passing, with coverage and a map from each business rule to its tests.
 
 - **Unit** — domain rules and use cases with in-memory fakes and a fixed clock.
 - **Contract** — the same suites run against each in-memory fake and its Prisma adapter.
@@ -271,7 +272,14 @@ money as integer paise, the delete policy and token storage.
 
 ## My AI Usage
 
-**Tool:** Claude (Claude Pro), used as a coding assistant throughout.
+**Tool:** Claude Code (Anthropic's coding agent, model Claude Opus) in VS Code, on a Claude
+Pro plan. I used it throughout the project, in one long session.
+
+- **Chat history:** the full session transcript is in [prompts/](prompts/), exactly as
+  Claude Code saved it (`.jsonl`), with only credentials, personal details and local paths
+  redacted.
+- **Co-authorship:** every commit carries a `Co-authored-by: Claude` trailer, since Claude
+  wrote or helped with all of them.
 
 **What I did**
 
