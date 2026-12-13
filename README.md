@@ -11,6 +11,7 @@ React web app; both live in one pnpm monorepo and share their Zod contracts.
 | Web app  | <https://eventbooking-green.vercel.app>                |
 | API      | <https://event-booking-api-ascg.onrender.com>          |
 | API docs | <https://event-booking-api-ascg.onrender.com/api/docs> |
+| Demo     | <https://www.youtube.com/watch?v=BFdKV4a9Qjw>          |
 
 Log in with one of the [demo accounts](#demo-accounts).
 
