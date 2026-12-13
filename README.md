@@ -6,11 +6,13 @@ Users browse and search upcoming events, book tickets and cancel their bookings;
 create, edit and delete events and add seats. An Express + Prisma API on PostgreSQL serves a
 React web app; both live in one pnpm monorepo and share their Zod contracts.
 
-| Live     | URL                            |
-| -------- | ------------------------------ |
-| Web app  | _to be added after deployment_ |
-| API      | _to be added after deployment_ |
-| API docs | `<api-url>/api/docs`           |
+| Live     | URL                                                    |
+| -------- | ------------------------------------------------------ |
+| Web app  | <https://eventbooking-green.vercel.app>                |
+| API      | <https://event-booking-api-ascg.onrender.com>          |
+| API docs | <https://event-booking-api-ascg.onrender.com/api/docs> |
+
+Log in with one of the [demo accounts](#demo-accounts).
 
 > Free hosting tiers sleep when idle, so the first request after a while can take up to a
 > minute while the API wakes up.
@@ -269,4 +271,35 @@ money as integer paise, the delete policy and token storage.
 
 ## My AI Usage
 
-<!-- Tools used, how each was used, and a reflection. Raw session exports go in prompts/. -->
+**Tool:** Claude (Claude Pro), used as a coding assistant throughout.
+
+**What I did**
+
+- Worked out the system design: the monorepo layout, ports and adapters in the API, the
+  data model, how overselling is prevented, and how money and dates are handled.
+- Wrote the step-by-step implementation plan the project was built from.
+- Designed the user interface in Google Stitch.
+- Deployed everything: the database on Neon, the API on Render and the web app on Vercel,
+  including the environment and CORS setup.
+- Reviewed the work as it progressed and tested the running app myself.
+
+**What Claude did**
+
+- Wrote the code and tests from my plan, one small step at a time, with each failing test
+  committed before the code that makes it pass.
+- Wrote the prompt I used to generate the UI in Stitch, then built the React app from
+  those screens.
+- Set up the tooling: linting, CI, Docker and the Playwright end-to-end and accessibility
+  tests.
+- Helped me debug the deployment, for example a CORS mismatch between Vercel and Render,
+  and using Neon's direct connection for migrations.
+
+**Reflection**
+
+Writing the design and plan first made the AI far more useful: it had clear boundaries
+and acceptance criteria, so its output stayed consistent and easy to review. Building
+test-first meant every change was checked automatically, which is what made it safe to
+move quickly with generated code. Running the real app still caught things the tests
+did not, such as colour contrast, a "₹0.00" that should read "Free", and deployment
+configuration. AI sped up the implementation a lot, but the design decisions, the review
+and the responsibility for the result stayed with me.
